@@ -40,7 +40,7 @@ Run Dockerfile from the project root directory using the following commands:
 # Build a Dockerfile
 docker build --ssh default -t crazysim_icuas_img .
 
-# Run the crazysim_img2 container for the fist time
+# Run the crazysim_img container for the first time
 ./first_run.sh
 
 # This will create docker container crazysim_icuas_cont and position you into the container

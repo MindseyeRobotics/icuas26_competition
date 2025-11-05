@@ -33,7 +33,7 @@ def generate_launch_description():
         launch_description.append(
             Node(
                 package="icuas26_competition",
-                executable="Competitor.py",
+                executable="competitor.py",
                 name="competitor_node",
                 namespace="competitors",
                 parameters=[

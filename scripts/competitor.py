@@ -10,6 +10,15 @@
 # To run the competitor node with a specific role name and a specific config file, use the following command:
 # ros2 run icuas25_competitor competitor --ros-args -p role_name:=2 -p config_file:=/path/to/config.yaml
 
+# too launch all crazy flies:
+# ros2 launch icuas26_competition competitor.launch.py 
+# To build the package with symlink install to update the container, use the following command:
+# in the root of the workspace:
+# /ros2_ws/src/icuas26_competition
+
+# colcon build --symlink-install
+# source install/setup.bash
+
 import yaml
 from pathlib import Path
 #from build.crazyflie_interfaces.ament_cmake_python.crazyflie_interfaces.crazyflie_interfaces.srv._arm import Arm
@@ -31,6 +40,8 @@ from std_msgs.msg import Empty, String
 # from crazyflie_interfaces.msg import # Position, Velocity, Takeoff, Land, Stop
 from crazyflie_interfaces.srv import GoTo, Arm
 from builtin_interfaces.msg import Duration
+
+from c2 import FormationController
 
 from enum import Enum
 
@@ -71,49 +82,44 @@ class Competitor(Node):
     # TOPIC_TRIAGE_REPORT = "/competitor/drone_results"
 
     def __init__(self):
-        super().__init__(
-            "competitor"
-            #             allow_undeclared_parameters=False,
-            # automatically_declare_parameters_from_overrides=False,
-        )
+        super().__init__("competitor")
 
-        self._info_text = []
+        # Declare and get role_name before using it
         self.declare_parameter('role_name', 1)
-        # Turn ROS parameters into a dictionary
-        # self._ros_parameters = self._param_to_dict(self._parameters)
-        # self.get_logger().info(f"Parameters: {self._ros_parameters}")
         self.role_name = str(self.get_parameter('role_name').get_parameter_value().integer_value)
-        
-        # self.declare_parameter('role_name', "1")
-        # self.role_name = self.get_parameter("role_name").get_parameter_value().string_value
-        # if type(self.role_name) == Parameter:
-        #     self.role_name = self.role_name.get_parameter_value().string_value
         self.get_logger().info(f"Competitor node started with role name: {self.role_name}")
 
-
+         # For demonstration: add some "other drones" positions
+        self.formation_controller = FormationController(self.role_name, logger=self.get_logger())
+        # Dummy positions for testing
+        self.formation_controller.update_other_drone_position("cf_2", [0.2, 0, 0])
+        self.formation_controller.update_other_drone_position("cf_3", [5, 0, 0])
+        # Initialize positions
         self.start_x = 0.0
-        self.start_y = 0.
-        self.start_z = 0.
+        self.start_y = 0.0
+        self.start_z = 0.0
         self.start_orientation = Quaternion()
-
-
-        self.x = 0.
-        self.y = 0.
-        self.z = 0.
+        self.x = 0.0
+        self.y = 0.0
+        self.z = 0.0
         self.orientation = Quaternion()
 
-        # self.init_topics()
+        # Initialize subscribers and timers
         self.init_sensors()
-        self.log_timer = self.create_timer(5.0, self.log_info)
+        self.log_timer = self.create_timer(1.0, self.log_info)  # faster update for testing
+
+        # Service clients
         self.client_goto = self.create_client(GoTo, Competitor.TOPIC_CMD_GOTO.format(self.role_name))
         self.client_arm = self.create_client(Arm, Competitor.TOPIC_CMD_ARM.format(self.role_name))
+        # self.timer = self.create_timer(1.0, self.update_formation)
 
+        # Flight and battery state
         self.battery_phase = ChargingPhases.FullBattery
         self.battery_percentage = 100.0
         self.flight_phase = FlightPhases.ReadyToFly
         self.aruco_poses = []
-        self.initial_odmetry_received=False
-        self.initialOdometryReceivedFailedCounter=0
+        self.initial_odmetry_received = False
+        self.initialOdometryReceivedFailedCounter = 0
         self.cmd_arm()
         
 
@@ -231,7 +237,14 @@ class Competitor(Node):
             self.start_orientation = data.pose.pose.orientation
             self.get_logger().info(f"Initial odometry received: {self.start_x}x{self.start_y}y{self.start_z}z")
             self.initial_odmetry_received=True
-     
+
+    def update_formation(self):
+        my_pos = [self.x, self.y, self.z]
+        new_pos = self.formation_controller.adjust_position(my_pos)
+        if new_pos:
+            self.get_logger().info(f"Moving to new position: {new_pos}")
+            self.x, self.y, self.z = new_pos
+
     def log_subscription(self, subscription):
         self.get_logger().info(f"Subscribed to: {subscription.topic_name}")
         return subscription
@@ -277,7 +290,10 @@ class Competitor(Node):
         """
         Update the displayed info text
         """
-
+        
+        new_target = self.formation_controller.adjust_position([self.x, self.y, self.z])
+        if new_target:
+            self.cmd_goto(*new_target)
         time = str(datetime.timedelta(seconds=self.get_clock().now().nanoseconds / float(10**9)))[:10]
 
         self._info_text = [
@@ -318,7 +334,7 @@ class Competitor(Node):
                     distance_to_charge_station = ((self.y-self.start_y)**2+(self.z - Competitor.CHARGING_Z_HEIGHT)**2 + (self.x - self.start_x)**2)**0.5
                     duration:int = int(distance_to_charge_station//0.5)
                     self.cmd_goto(self.start_x, self.start_y, Competitor.CHARGING_Z_HEIGHT+0.5, duration=duration)  # Assuming a speed of 0.5 m/s
-            elif FlightPhases.Charging and ChargingPhases.BatteryOk:
+            elif self.flight_phase == FlightPhases.Charging and self.battery_phase == ChargingPhases.BatteryOk:
                 self.get_logger().info("TAKEOFF! - Drone is charging, but battery is good!")
                 self.cmd_goto(self.x, self.y, self.z + 0.15)
                 self.flight_phase = FlightPhases.ReadyToFly

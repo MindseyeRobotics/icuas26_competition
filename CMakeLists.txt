@@ -30,8 +30,9 @@ ament_python_install_package(${PROJECT_NAME})
 install(PROGRAMS
   scripts/TransformWorld2Odom.py
   scripts/charging.py
-  scripts/competitor.py
   scripts/AGV.py
+  scripts/competitor.py
+  scripts/c2.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
