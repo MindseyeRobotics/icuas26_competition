@@ -19,7 +19,7 @@ from threading import Lock
 class FormationController:
     def __init__(self, role_name, logger=None, min_dist=0.5, max_dist=3.0, adjust_speed=0.3):
         self.role_name = role_name
-        self.other_drones_positions = {}  # role_name -> [x, y, z]
+        self.other_drones_positions = {}
         self.position_lock = Lock()
         self.formation_min_dist = min_dist
         self.formation_max_dist = max_dist
@@ -64,7 +64,6 @@ class FormationController:
             if adjusted:
                 return [new_x, new_y, new_z]
             return None
-
 
 
 
