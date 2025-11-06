@@ -29,7 +29,7 @@ def generate_launch_description():
         )
     )
     
-    for i in range(1, int(os.environ.get('NUM_ROBOTS', '4')) + 1):
+    for i in range(1, int(os.environ.get('NUM_ROBOTS', '5')) + 1):
         launch_description.append(
             Node(
                 package="icuas26_competition",

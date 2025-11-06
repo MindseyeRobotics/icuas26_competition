@@ -7,6 +7,9 @@
 # /cf_1/drone_positions
 # /cf_2/drone_positions
 
+# To run one drone
+# ros2 run icuas26_competition competitor.py --ros-args -p role_name:=1
+
 # Echo a drones position:
 # ros2 topic echo /cf_1/drone_positions
 
@@ -34,6 +37,10 @@ class FormationController:
         with self.position_lock:
             new_x, new_y, new_z = my_pos
             adjusted = False
+            print(f"[{self.role_name}] Formation Current position: {my_pos}")
+            # print other drones position count
+            print(f"[{self.role_name}] Other drones positions count: {len(self.other_drones_positions)}")
+
             for other_id, pos in self.other_drones_positions.items():
                 dx = pos[0] - new_x
                 dy = pos[1] - new_y
@@ -61,6 +68,14 @@ class FormationController:
                         self.logger.info(msg)
                     else:
                         print(msg)
+            if new_z<1.0:
+                new_z=1.0
+                adjusted = True
+                msg = f"[{self.role_name}] Below minimum altitude, adjusting height."
+                if self.logger:
+                    self.logger.info(msg)
+                else:
+                    print(msg)
             if adjusted:
                 return [new_x, new_y, new_z]
             return None
