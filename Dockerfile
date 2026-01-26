@@ -163,7 +163,7 @@ COPY to_copy/crazyflies.yaml $HOME/ros2_ws/src/crazyswarm2/crazyflie/config/
 
 WORKDIR $HOME/ros2_ws/src
 RUN git clone https://github.com/JMU-ROBOTICS-VIVA/ros2_aruco.git 
-RUN git clone https://github.com/larics/icuas26_competition.git
+#RUN git clone https://github.com/larics/icuas26_competition.git
 RUN git clone https://github.com/larics/icuas25_msgs.git
 RUN git clone --recurse-submodules https://github.com/IMRCLab/motion_capture_tracking.git
 
@@ -175,6 +175,9 @@ RUN rm $HOME/ros2_ws/src/crazyswarm2/crazyflie_interfaces/CMakeLists.txt
 COPY to_copy/CMakeLists.txt $HOME/ros2_ws/src/crazyswarm2/crazyflie_interfaces/
 COPY to_copy/AttitudeSetpoint.msg $HOME/ros2_ws/src/crazyswarm2/crazyflie_interfaces/msg/
 
+#COPY CMakeLists.txt $HOME/CrazySim/ros2_ws/src/icuas25_competition/
+#COPY scripts/competitor.py $HOME/CrazySim/ros2_ws/src/icuas25_competition/scripts/
+#RUN chmod +x $HOME/CrazySim/ros2_ws/src/icuas25_competition/scripts/competitor.py
 
 
 WORKDIR $HOME
